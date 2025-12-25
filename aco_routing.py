@@ -52,7 +52,6 @@ def to_float(value, default=1.0):
     if pd.isna(value) or value == "":
         return default
     try:
-        # إذا كان النص يحتوي على فاصلة مثل "0,98" استبدلها بنقطة
         val_str = str(value).replace(',', '.').strip()
         return float(val_str)
     except (ValueError, TypeError):
@@ -343,8 +342,7 @@ def run_aco_for_demand(G, start_node, end_node, demand_mbps, w_delay, w_rel, w_r
     if best_path:
         delay, rel_cost, res_cost = compute_metrics_for_path(G, best_path)
         total_reliability = math.exp(-rel_cost) 
-        # --- الجزء الجديد لحساب سعة المسار (Bottleneck Bandwidth) ---
-        # نأخذ أقل قيمة bandwidth_mbps موجودة بين وصلات المسار المختار
+       
         path_bandwidth = min([G.edges[u, v]['bandwidth_mbps'] 
                               for u, v in zip(best_path[:-1], best_path[1:])])
         formatted_path = ' -> '.join(map(str, best_path))
@@ -360,10 +358,10 @@ def run_aco_for_demand(G, start_node, end_node, demand_mbps, w_delay, w_rel, w_r
             'Delay_ms': delay,
             'Reliability': total_reliability,
             'Resource_Cost': res_cost,
-            'Path_BW_Mbps': path_bandwidth  # تخزين القيمة هنا
+            'Path_BW_Mbps': path_bandwidth  
         })
     else:
-        print(f" ❌ ACO Failed to find a valid path for {start_node} -> {end_node}.")
+        print(f"  ACO Failed to find a valid path for {start_node} -> {end_node}.")
 
     return result
 
@@ -372,10 +370,10 @@ def main_batch_processing(nodes_file, edges_file, demand_file, w_delay, w_rel, w
 
     if demand_idx is not None:
         if 0 <= demand_idx < len(demand_df):
-            demand_df = demand_df.iloc[[demand_idx]] # اختيار سطر واحد فقط
+            demand_df = demand_df.iloc[[demand_idx]] 
             print(f" Running specific demand at index {demand_idx} for 5 iterations.")
         else:
-            print(f"❌ Error: demand-idx {demand_idx} is out of range.")
+            print(f" Error: demand-idx {demand_idx} is out of range.")
             return []
     G = build_graph(nodes_df, edges_df)
     
@@ -394,10 +392,9 @@ def main_batch_processing(nodes_file, edges_file, demand_file, w_delay, w_rel, w
         current_demand = float(row[demand_col])
 
         if not nx.has_path(G, start_node, end_node):
-            print(f"Path from {start_node} to {end_node}: ❌ NO PHYSICAL PATH.") 
+            print(f"Path from {start_node} to {end_node}:  NO PHYSICAL PATH.") 
             continue  
         
-        # تنفيذ 5 تكرارات لكل طلب (متطلب المشروع)
         individual_costs = []
         individual_times = []
         best_result_for_this_demand = None
@@ -408,11 +405,11 @@ def main_batch_processing(nodes_file, edges_file, demand_file, w_delay, w_rel, w
                 individual_costs.append(result['Total_Cost'])
                 individual_times.append(result['Time_sec'])
                 all_results.append(result)
-                # الاحتفاظ بأفضل نتيجة لعرضها في الجدول النهائي
+                
                 if best_result_for_this_demand is None or result['Total_Cost'] < best_result_for_this_demand['Total_Cost']:
                     best_result_for_this_demand = result
 
-        # حساب الإحصاءات إذا وُجدت نتائج ناجحة
+        
         if individual_costs:
             all_stats.append({
                 'S': start_node,
@@ -424,9 +421,9 @@ def main_batch_processing(nodes_file, edges_file, demand_file, w_delay, w_rel, w
                 'Avg_Time': np.mean(individual_times)
             })
 
-    print("\n--- 📊 Project Statistical Report (5 Iterations Summary) ---")
+    print("\n---  Project Statistical Report (5 Iterations Summary) ---")
     stats_df = pd.DataFrame(all_stats)
-    # تقريب الأرقام لسهولة القراءة في التقرير
+    
     print(stats_df.round(4).to_string(index=False))
     
     return all_results
